@@ -790,7 +790,7 @@ func TestCreateNodegroupsFromTemplateWithoutAnnotations(t *testing.T) {
 
 	var ngs []*NodeGroup
 	assert.NotPanics(t, func() {
-		ngs = createNodegroups(nodes, &fake.Clientset{}, kc, testNodeLister, newTestAllNodeLister(nil))
+		ngs = createNodegroups(nodes, nil, &fake.Clientset{}, kc, testNodeLister, newTestAllNodeLister(nil))
 	})
 	assert.Len(t, ngs, 1)
 	assert.Equal(t, "ng1", ngs[0].Id())
