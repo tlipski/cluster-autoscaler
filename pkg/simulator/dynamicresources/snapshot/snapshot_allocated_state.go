@@ -131,14 +131,17 @@ func (t *allocatedStateTracker) ensureBuilt(walkClaims func(func(*resourceapi.Re
 }
 
 // apply records the claim as the current contribution for claimId, withdrawing whatever the
-// claim contributed before. A nil claim only withdraws.
+// claim contributed before. A nil or unallocated claim only withdraws.
 func (t *allocatedStateTracker) apply(claimId ResourceClaimId, claim *resourceapi.ResourceClaim) {
 	if !t.built {
 		return
 	}
 
 	t.withdraw(claimId)
-	if claim == nil {
+	// Unallocated claims are the common case and contribute nothing, so return before a
+	// contribution is allocated for them - the first read applies every claim in the
+	// Snapshot, and would otherwise pay a heap allocation per claim for nothing recorded.
+	if claim == nil || claim.Status.Allocation == nil {
 		return
 	}
 
@@ -161,7 +164,8 @@ func (t *allocatedStateTracker) apply(claimId ResourceClaimId, claim *resourceap
 	})
 
 	if contribution.isEmpty() {
-		// Unallocated claims are the common case - don't keep an entry for them.
+		// An allocation without any device results contributes nothing either - don't keep
+		// an entry for it.
 		return
 	}
 
