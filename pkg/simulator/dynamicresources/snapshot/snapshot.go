@@ -68,10 +68,9 @@ func (s *Snapshot) allocationTracker() *allocatedStateTracker {
 	return s.allocatedState
 }
 
-// walkResourceClaims iterates over all effective ResourceClaims in the Snapshot, without
-// materialising a slice of them. f must not modify the ResourceClaims.
+// walkResourceClaims iterates over all effective ResourceClaims in the Snapshot.
 func (s *Snapshot) walkResourceClaims(f func(*resourceapi.ResourceClaim) bool) {
-	for claim := range s.resourceClaims.Values() {
+	for _, claim := range s.listResourceClaims() {
 		if !f(claim) {
 			return
 		}
