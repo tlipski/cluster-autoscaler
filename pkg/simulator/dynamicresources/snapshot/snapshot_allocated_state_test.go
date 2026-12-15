@@ -267,6 +267,20 @@ func TestAllocatedStateRevertWithoutForkRefreshesNothing(t *testing.T) {
 	})
 }
 
+// TestAllocatedStateTrackerUnallocatedClaimAllocs guards the common case - a claim with no
+// allocation - against a heap allocation per claim. Creating the tracker applies every claim in
+// the Snapshot, so on a fleet of unallocated claims that would be one allocation per claim for
+// nothing recorded.
+func TestAllocatedStateTrackerUnallocatedClaimAllocs(t *testing.T) {
+	tracker := newAllocatedStateTracker(func(func(*resourceapi.ResourceClaim) bool) {})
+	claim := allocatedStateTestClaim("default", "claim", nil)
+	claimId := GetClaimId(claim)
+
+	if allocs := testing.AllocsPerRun(100, func() { tracker.apply(claimId, claim) }); allocs > 0 {
+		t.Errorf("apply() of an unallocated claim: got %v allocs, want 0", allocs)
+	}
+}
+
 // TestAllocatedStateTrackerBuildsLazily checks that the tracker is not created until the
 // state is first read - not even by writes to the claims - and that writes applied before
 // that first read are still reflected, since the tracker is populated from the claims
